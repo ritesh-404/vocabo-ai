@@ -1,8 +1,7 @@
 "use client"
 
 import { useState, useRef, useEffect } from "react"
-import { Send, Loader2 } from "lucide-react"
-import ModeToggle from "./ModeToggle"
+import { ArrowRight, Loader2, BookOpen, Mic } from "lucide-react"
 import Autocomplete from "./Autocomplete"
 import { useStore } from "@/lib/store"
 import { lookupWord } from "@/lib/lookup"
@@ -13,13 +12,14 @@ export default function SearchInput() {
   const [showSuggestions, setShowSuggestions] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
 
-  const mode = useStore((s) => s.currentMode)
-  const isLoading = useStore((s) => s.isLoading)
-  const setIsLoading = useStore((s) => s.setIsLoading)
+  const mode        = useStore((s) => s.currentMode)
+  const setMode     = useStore((s) => s.setCurrentMode)
+  const isLoading   = useStore((s) => s.isLoading)
+  const setIsLoading  = useStore((s) => s.setIsLoading)
   const setCurrentResult = useStore((s) => s.setCurrentResult)
-  const setError = useStore((s) => s.setError)
+  const setError    = useStore((s) => s.setError)
   const addHistoryEntry = useStore((s) => s.addHistoryEntry)
-  const speechRate = useStore((s) => s.speechRate)
+  const speechRate  = useStore((s) => s.speechRate)
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -69,8 +69,34 @@ export default function SearchInput() {
   }
 
   return (
-    <div className="flex items-center gap-3">
-      <ModeToggle />
+    <div className="flex items-center gap-2">
+      {/* Mode toggle — compact pill */}
+      <div className="flex items-center gap-0.5 bg-muted/70 rounded-xl p-1 shrink-0 border border-border">
+        <button
+          onClick={() => setMode("meaning")}
+          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all
+            ${mode === "meaning"
+              ? "bg-background text-foreground shadow-sm border border-border"
+              : "text-muted-foreground hover:text-foreground"
+            }`}
+        >
+          <BookOpen className="w-3 h-3" />
+          <span className="hidden sm:inline">Meaning</span>
+        </button>
+        <button
+          onClick={() => setMode("pronunciation")}
+          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all
+            ${mode === "pronunciation"
+              ? "bg-background text-foreground shadow-sm border border-border"
+              : "text-muted-foreground hover:text-foreground"
+            }`}
+        >
+          <Mic className="w-3 h-3" />
+          <span className="hidden sm:inline">Pronounce</span>
+        </button>
+      </div>
+
+      {/* Input wrapper */}
       <div className="relative flex-1">
         <Autocomplete
           query={input}
@@ -81,45 +107,53 @@ export default function SearchInput() {
             handleSubmit(word)
           }}
         />
-        <input
-          ref={inputRef}
-          type="text"
-          value={input}
-          onChange={(e) => {
-            setInput(e.target.value)
-            setShowSuggestions(true)
-          }}
-          onFocus={() => setShowSuggestions(true)}
-          onBlur={() => setTimeout(() => setShowSuggestions(false), 200)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") handleSubmit()
-          }}
-          placeholder={
-            mode === "meaning"
-              ? "Type a word to learn its meaning…"
-              : "Type a word to hear how it's pronounced…"
-          }
-          className="w-full px-4 py-3 bg-muted/50 border border-border rounded-xl
-            text-sm text-foreground placeholder:text-muted-foreground/50
-            focus:outline-none focus:ring-2 focus:ring-accent/50 focus:border-transparent
-            transition-all"
-        />
+
+        <div className={`flex items-center gap-3 bg-card border rounded-xl px-4 transition-all
+          ${showSuggestions && input ? "rounded-b-none border-b-transparent" : ""}
+          focus-within:border-accent/40 focus-within:ring-2 focus-within:ring-accent/10`}>
+          <input
+            ref={inputRef}
+            type="text"
+            value={input}
+            onChange={(e) => {
+              setInput(e.target.value)
+              setShowSuggestions(true)
+            }}
+            onFocus={() => setShowSuggestions(true)}
+            onBlur={() => setTimeout(() => setShowSuggestions(false), 200)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.nativeEvent.isComposing) handleSubmit()
+            }}
+            placeholder={
+              mode === "meaning"
+                ? "Search a word…"
+                : "Pronounce a word…"
+            }
+            className="flex-1 py-3.5 text-sm text-foreground placeholder:text-muted-foreground/40
+              bg-transparent focus:outline-none"
+            aria-label="Search word"
+          />
+
+          {/* Submit button */}
+          <button
+            onClick={() => handleSubmit()}
+            disabled={isLoading || !input.trim()}
+            className={`flex items-center justify-center w-8 h-8 rounded-lg shrink-0
+              transition-all
+              ${input.trim() && !isLoading
+                ? "bg-accent text-accent-foreground hover:bg-accent/90 shadow-sm"
+                : "bg-muted text-muted-foreground cursor-not-allowed"
+              }`}
+            aria-label="Look up word"
+          >
+            {isLoading ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            ) : (
+              <ArrowRight className="w-3.5 h-3.5" />
+            )}
+          </button>
+        </div>
       </div>
-      <button
-        onClick={() => handleSubmit()}
-        disabled={isLoading || !input.trim()}
-        className="flex items-center justify-center w-10 h-10 rounded-xl
-          bg-accent text-accent-foreground hover:bg-accent/90
-          disabled:opacity-40 disabled:cursor-not-allowed
-          transition-all shrink-0"
-        aria-label="Look up word"
-      >
-        {isLoading ? (
-          <Loader2 className="w-4 h-4 animate-spin" />
-        ) : (
-          <Send className="w-4 h-4" />
-        )}
-      </button>
     </div>
   )
 }
